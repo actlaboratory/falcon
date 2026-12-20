@@ -575,11 +575,13 @@ class MainWindow(viewkit.MainWindow):
     def _update_title(self):
         """
         ウィンドウのタイトルを「アクティブなタブの名前 - falcon」にする。
-        Windows 11 のエクスプローラーと同じく、どの場所を開いているウィンドウかがわかるようにする
+        Windows 11 のエクスプローラーと同じく、どの場所を開いているウィンドウかがわかるようにする。
+        タブの名前は設定の長さで省略されるため、タブに GetTitleName があれば省略しない名前を使う
         """
         title = constants.APP_NAME
         if self.active_tab is not None:
-            title = "%s - %s" % (self.active_tab.GetTabName(), title)
+            get_name = getattr(self.active_tab, "GetTitleName", self.active_tab.GetTabName)
+            title = "%s - %s" % (get_name(), title)
         if ctypes.windll.shell32.IsUserAnAdmin():
             title = "[" + _("管理者") + "]" + title
         if self.GetTitle() != title:

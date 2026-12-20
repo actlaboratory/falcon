@@ -10,8 +10,10 @@
 
 import os
 
+import pywintypes
 import win32file
 import wx
+from win32com.shell import shell, shellcon
 
 import browsableObjects
 import bulk_rename
@@ -47,8 +49,27 @@ from . import base, navigator
 _MAX_FAILED_LINES = 10
 
 
+def _get_shell_display_name(path):
+    """
+    エクスプローラーと同じ、場所の表示名を返す。取得できないときは空文字列を返す。
+    ネットワーク上の場所は、接続が切れていると応答を長く待つことがあるため調べない
+    """
+    if path.startswith("\\\\"):
+        return ""
+    try:
+        if win32file.GetDriveType(os.path.splitdrive(path)[0] + "\\") == win32file.DRIVE_REMOTE:
+            return ""
+        item = shell.SHCreateItemFromParsingName(path, None, shell.IID_IShellItem)
+        return item.GetDisplayName(shellcon.SIGDN_NORMALDISPLAY)
+    except (pywintypes.error, pywintypes.com_error):
+        return ""
+
+
 class FileListTab(base.FalconTabBase):
     """ファイル/フォルダリストが表示されているタブ。"""
+
+    # ウィンドウのタイトルに表示する名前と、その場所。(パス, 名前)
+    _title_name_cache = None
 
     def UpdateListContent(self, content, soft=False):
         """
@@ -611,6 +632,24 @@ class FileListTab(base.FalconTabBase):
         word = StringUtil.GetLimitedString(
             word, globalVars.app.settings.get_int("view", "header_title_length", 20, 1))
         return word
+
+    def GetTitleName(self):
+        """
+        ウィンドウのタイトルに表示する名前。タブの名前と違い、長くても省略しない。
+        Windows 11 のエクスプローラーと同じく、シェルの表示名を使う
+        （C ドライブは「ローカル ディスク (C:)」、ドキュメントフォルダーは「ドキュメント」など）。
+        タブを切り替えるたびに呼ばれるので、表示名は場所ごとに覚えておく
+        """
+        path = self.listObject.rootDirectory
+        if self._title_name_cache is not None and self._title_name_cache[0] == path:
+            return self._title_name_cache[1]
+        name = _get_shell_display_name(path)
+        if not name:
+            name = os.path.basename(path)
+            if name == "":  # ルート
+                name = path
+        self._title_name_cache = (path, name)
+        return name
 
     def GetRootObject(self):
         """ドライブ詳細情報表示で用いる"""

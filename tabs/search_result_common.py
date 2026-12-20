@@ -57,6 +57,13 @@ class SearchResultTabCommon(searchResultTabBase.SearchResultTabBase):
         # タブの名前変更を通知
         globalVars.app.main_window.update_tab_name()
 
+    def GetTitleName(self):
+        """
+        ウィンドウのタイトルに表示する名前。タブの名前と違い、検索語が長くても省略しない。
+        FileListTab のものを継承すると検索した場所の名前になるため、ここで定義する。
+        """
+        return _("%(word)sの検索") % {"word": self.listObject.GetKeywordString()}
+
     def UpdateFilelist(self, silence=False, cursorTargetName=""):
         """
         同じ条件で検索をやり直す。ファイルは非同期処理で増えるので、cursorTargetNameは使用されない。

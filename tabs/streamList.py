@@ -234,6 +234,13 @@ class StreamListTab(base.FalconTabBase):
             word, globalVars.app.settings.get_int("view", "header_title_length", 20, 1))
         return word
 
+    def GetTitleName(self):
+        """ウィンドウのタイトルに表示する名前。タブの名前と違い、長くても省略しない"""
+        word = os.path.basename(self.listObject.rootDirectory)
+        if word == "":  # ルート
+            word = self.listObject.rootDirectory
+        return word
+
     def GetRootObject(self):
         """ドライブ詳細情報表示で用いる"""
         return misc.GetRootObject(self.listObject.rootDirectory)
