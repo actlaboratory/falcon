@@ -39,6 +39,8 @@ class Task:
         self.result = None
         # 失敗したときの例外
         self.error = None
+        # 待っている間のウィンドウに出す文章。None なら「読み込んでいます」
+        self.message = None
 
     def start(self):
         """実行を始める"""
@@ -73,16 +75,18 @@ class Task:
             raise Canceled()
 
 
-def run(func, *args):
+def run(func, *args, title=None, message=None):
     """
     func(Task, *args) を別スレッドで実行し、終わるまで待って戻り値を返す。メインスレッドから呼ぶこと。
     func が投げた例外はそのまま投げる。利用者が中止した場合は Canceled を投げる。
+    title・message は待っている間のウィンドウの表題と文章。省略した場合は「読み込み中」
     """
     task = Task(func, *args)
+    task.message = message
     task.start()
     if not task.wait(_WINDOW_DELAY):
         # モーダルなので、待っている間に他の操作をされることはない
-        globalVars.app.main_window.showSubWindow(views.waiting.WaitingWindow, _("読み込み中"), task)
+        globalVars.app.main_window.showSubWindow(views.waiting.WaitingWindow, title or _("読み込み中"), task)
     if not task.is_finished() or isinstance(task.error, Canceled):
         task.cancel()
         log.info("canceled by the user")

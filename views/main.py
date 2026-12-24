@@ -35,6 +35,7 @@ from win32com.shell import shell
 import archiver
 import background_wait
 import browsableObjects
+import connection_test
 import constants
 import content_reader
 import defaultKeymap
@@ -65,6 +66,7 @@ import views.bulk_rename
 import views.changeAttribute
 import views.compare_tabs
 import views.compress
+import views.connection_test_result
 import views.download
 import views.extract
 import views.favoriteDirectory
@@ -290,7 +292,7 @@ class MainWindow(viewkit.MainWindow):
             viewkit.TopMenuDefinition(_("ヘルプ"), "H", [
                 _menu_item("HELP_VERINFO", "V"),
                 _menu_item("HELP_UPDATE", "U"),
-            ]),
+            ] + ([_menu_item("HELP_CONNECTION_TEST", "T")] if connection_test.is_available() else [])),
         )
 
     def _user_command_menu(self, manager, accessor_letter, fixed_items):
@@ -834,6 +836,7 @@ class MainWindow(viewkit.MainWindow):
 
             "HELP_VERINFO": lambda event: self.showSubWindow(views.versionDialog.VersionWindow, _("バージョン情報")),
             "HELP_UPDATE": lambda event: globalVars.update.update(),
+            "HELP_CONNECTION_TEST": self._on_connection_test,
         }
 
     def _call_active_tab(self, method_name):
@@ -1438,7 +1441,8 @@ class MainWindow(viewkit.MainWindow):
             wx.CallLater(300, self._check_edited_files)
 
     def _check_edited_files(self):
-        if not self.can_ask():
+        # 遅らせて呼ぶので、その間に falcon を終了してウィンドウが破棄されていることがある（破棄済みの wx のオブジェクトは偽になる）
+        if not self or not self.can_ask():
             return
         for edited in remote_edit.edit_tracker.pop_changed():
             message = _(
@@ -1496,6 +1500,32 @@ class MainWindow(viewkit.MainWindow):
         if result.code == wx.ID_CANCEL:
             return
         self.app.settings.replace_section("originalAssociation", views.registerOriginalAssociation.rows_to_dict(result.user_object))
+
+    def _on_connection_test(self, event):
+        """FTP・FTPS・SFTP の接続テストを別のプロセスで実行し、結果を表示する（開発時だけ）"""
+        if not connection_test.is_available():
+            return
+        missing = connection_test.get_missing_packages()
+        if missing:
+            dialog(_("エラー"), _(
+                "接続テストに必要なパッケージ（%(names)s）がインストールされていません。\n"
+                "次のコマンドでインストールしてください。\n\n"
+                "python -m pip install -r requirements-test.txt") % {"names": ", ".join(missing)})
+            return
+        try:
+            report = background_wait.run(
+                connection_test.run, title=_("接続テスト"),
+                message=_("FTP・SFTP の接続テストを実行しています。しばらくお待ちください。"))
+        except background_wait.Canceled:
+            return
+        except (connection_test.RunError, OSError) as err:
+            # OSError は Python を起動できなかった場合
+            self.log.error("Cannot run the connection test: %r" % err)
+            output = getattr(err, "output", "")
+            # テストのプロセスの出力は長いことがあるので、末尾だけを見せる
+            dialog(_("エラー"), "%s\n\n%s" % (err, output[-3000:]) if output else str(err))
+            return
+        self.showSubWindow(views.connection_test_result.ConnectionTestResultWindow, _("接続テストの結果"), report)
 
     def _on_key_config(self, event):
         keys = self.menu.keymap.key_strings

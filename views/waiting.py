@@ -17,7 +17,7 @@ class WaitingWindow(viewkit.SubWindow):
     def __init__(self, parent, ctx, title, parameters):
         super().__init__(parent, ctx, title, parameters)
         creator = self.creator.makeChild(wx.VERTICAL, 20, style=wx.ALL | wx.EXPAND, margin=20)
-        creator.staticText(_("読み込んでいます。しばらくお待ちください。"))
+        creator.staticText(getattr(parameters, "message", None) or _("読み込んでいます。しばらくお待ちください。"))
         self.cancel_button = creator.button(_("中止"), self._on_cancel)
         self.cancel_button.SetFocus()
         # Escキーでも中止できるようにする

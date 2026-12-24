@@ -186,6 +186,7 @@ _REMOTE_ALLOWED = {
     "ENV_SETTINGS",
     "HELP_VERINFO",
     "HELP_UPDATE",
+    "HELP_CONNECTION_TEST",
 }
 tabTypeBlockList[tabs.remote_list.RemoteListTab] = [identifier for identifier in menuItemsDic.dic if identifier and identifier not in _REMOTE_ALLOWED]
 # 「ここで開く」は、表示中のフォルダのパスをコマンドに渡すため使えない

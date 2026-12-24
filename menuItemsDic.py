@@ -93,6 +93,8 @@ dic = {
 
     "HELP_VERINFO": _("バージョン情報(&V)") + "...",
     "HELP_UPDATE": _("最新バージョンを確認(&U)") + "...",
+    # 開発時だけメニューに出す（connection_test.is_available）
+    "HELP_CONNECTION_TEST": _("FTP・SFTP の接続テストを実行(&T)") + "...",
 
     "": ""  # セパレータ追加時用
 }
