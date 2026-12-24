@@ -13,7 +13,10 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _ROOT)
+# clipboardHelper が falconHelper.dll を読み込めるようにする（falcon.py と同じ。カレントディレクトリは自動では探されない）
+os.add_dll_directory(_ROOT)
 
 from win32com.shell import shell  # noqa: E402
 
